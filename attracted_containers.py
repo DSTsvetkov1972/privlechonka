@@ -5,7 +5,7 @@ sys.path.append(os.getcwd())
 
 from package.source_analizator import check_source_folder, source_file_analizator
 from package.fns import excel_formater
-from package.sqlite import get_orders_decisions, add_orders_decisions, add_decisions_file_names, show_decision
+from package.sqlite import get_orders_decisions, add_orders_decisions, add_decisions_file_names, show_decision, add_decisions_rates, get_decisions_files
 
 
 while True:
@@ -53,26 +53,33 @@ while True:
                 print(Fore.RED+f'{check_source_folder_res[1]}\n'+Fore.RESET)
                 continue
             
-            if os.path.exists('~$Заказы с решениями ЭС.xlsx'):
-                os.startfile(os.path.join(os.getcwd(), 'Заказы с решениями ЭС.xlsx'))    
-                print(Fore.RED+'Файл "Заказы с решениями ЭС.xlsx" должен быть закрыт\n'+Fore.RESET)
+            if os.path.exists('~$1_Заказы с решениями ЭС.xlsx'):
+                os.startfile(os.path.join(os.getcwd(), '1_Заказы с решениями ЭС.xlsx'))    
+                print(Fore.RED+'Файл "1_Заказы с решениями ЭС.xlsx" должен быть закрыт\n'+Fore.RESET)
                 continue
 
-            if os.path.exists('~$Решениям ЭС с файлами.xlsx'):
-                os.startfile('РРешениям ЭС с файлами.xlsx')
-                print(Fore.RED+'Файл "Решениям ЭС с файлами.xlsx" должен быть закрыт\n'+Fore.RESET)
+            if os.path.exists('~$2_Решения ЭС с файлами.xlsx'):
+                os.startfile('2_Решения ЭС с файлами.xlsx')
+                print(Fore.RED + 'Файл "2_Решения ЭС с файлами.xlsx" должен быть закрыт\n' + Fore.RESET)
                 continue
 
-            if os.path.exists('~$Депо с несопоставленными ставками сдачи.xlsx'):
-                os.startfile('Депо с несопоставленными ставками сдачи.xlsx')
-                print(Fore.RED+'Файл "Депо с несопоставленными ставками сдачи.xlsx" должен быть закрыт\n'+Fore.RESET)
+            if os.path.exists('~$3_Решения ЭС с депо и ставками.xlsx'):
+                os.startfile('3_Решения ЭС с депо и ставками.xlsx')
+                print(Fore.RED + 'Файл "3_Решения ЭС с депо и ставками.xlsx" должен быть закрыт\n' + Fore.RESET)
+                continue
+
+            if os.path.exists('~$4_Возвращённые контейнеры.xlsx'):
+                os.startfile('4_Возвращённые контейнеры.xlsx')
+                print(Fore.RED + 'Файл "4_Возвращённые контейнеры.xlsx" должен быть закрыт\n' + Fore.RESET)
                 continue
             
            
             source_file_analizator_res = source_file_analizator(source_file_name)
             if source_file_analizator_res[0]:
-                os.startfile('Заказы с решениями ЭС.xlsx')
-                os.startfile('Решения ЭС с файлами.xlsx')
+                os.startfile('1_Заказы с решениями ЭС.xlsx')
+                os.startfile('2_Решения ЭС с файлами.xlsx')
+                os.startfile('3_Решения ЭС с депо и ставками.xlsx')
+                os.startfile('4_Возвращённые контейнеры.xlsx')
             else:
                 print(Fore.RED+f'{source_file_analizator_res[1]}\n'+Fore.RESET)
 
@@ -83,71 +90,44 @@ while True:
 
 
         elif choise == '1':
-            print(Fore.YELLOW + 'Подготавливаем СЗ на актирование...' + Fore.RESET)
-            invoices_maker_res = invoices_maker()
-            if invoices_maker_res[0]:
-                print(Fore.GREEN+f'{invoices_maker_res[1]}\n'+Fore.RESET)
-            else:
-                print(Fore.RED+f'{invoices_maker_res[1]}\n'+Fore.RESET)
+            pass
             
         elif choise == '2':
-            print(Fore.YELLOW + 'Подтверждаем отправку СЗ на актирование...' + Fore.RESET)
-
-            source_file_names = list(os.walk(os.path.join(os.getcwd(), 'Исходник')))[0][2]
-
-            if len(source_file_names)==1:
-                source_file_name = source_file_names[0]
-
-                source_file_path = os.path.join(os.getcwd(), 'Исходник', source_file_name)
-                opened_source_file_path = os.path.join(os.getcwd(), 'Исходник', f'~${source_file_name}')
-
-                if os.path.exists(opened_source_file_path):
-                    open_file_safe(source_file_path)                     
-                    # os.startfile(source_file_path)
-                    print(Fore.RED+f'Файл "{source_file_name}" должен быть закрыт\n'+Fore.RESET)
-                    continue
-            elif len(source_file_names)>1:
-                print(Fore.RED+f'Папка "Исходник" содержит несколько файлов: "{source_file_names}"\n'+Fore.RESET)
-                continue
-            else:
-                print(Fore.RED+f'Папка "Исходник" не содержит файлов!\n'+Fore.RESET)
-                continue
-
-        
-            if not os.path.exists('Для накладных.xlsx'):
-                print(Fore.RED+'Файл "Номенклатура.xlsx" не существует\n'+Fore.RESET)
-                continue
-            if os.path.exists('~$Для накладных.xlsx'):
-                open_file_safe(os.path.join(os.getcwd(), 'Для накладных.xlsx')) 
-                # os.startfile('Для накладных.xlsx')
-                print(Fore.RED+'Файл "Для накладных.xlsx" должен быть закрыт\n'+Fore.RESET)
-                continue
-
-
-            confirm_res = confirm()
-            if confirm_res[0]:
-                print(Fore.GREEN+f'{confirm_res[1]}\n'+Fore.RESET)
-            else:
-                print(Fore.RED+f'{confirm_res[1]}\n'+Fore.RESET)
+            pass
             
         elif choise == '3':
             print(Fore.YELLOW + 'Смотрим как сопоставлены заказы и решения ЭС...' + Fore.RESET)
             
-            if os.path.exists('~$Заказы с решениями ЭС.xlsx'):
-                os.startfile(os.path.join(os.getcwd(), 'Заказы с решениями ЭС.xlsx'))    
-                print(Fore.RED+'Файл "Заказы с решениями ЭС.xlsx" должен быть закрыт\n'+Fore.RESET)
+            if os.path.exists('~$1_Заказы с решениями ЭС.xlsx'):
+                os.startfile(os.path.join(os.getcwd(), '1_Заказы с решениями ЭС.xlsx'))    
+                print(Fore.RED+'Файл "1_Заказы с решениями ЭС.xlsx" должен быть закрыт\n'+Fore.RESET)
                 continue
             
-            orders_decisions = get_orders_decisions()
-            orders_decisions.to_excel('Заказы с решениями ЭС.xlsx', index=None)
-            excel_formater('Заказы с решениями ЭС.xlsx', [20, 60])
-            os.startfile(os.path.join(os.getcwd(), 'Заказы с решениями ЭС.xlsx')) 
+            orders_decisions_res = get_orders_decisions()
+
+            if orders_decisions_res[0]:
+                print(Fore.GREEN + f'Открываем "{orders_decisions_res[1]}"' + Fore.RESET)
+            else:
+                print(Fore.RED + orders_decisions_res[1] + Fore.RESET)
+            continue
+
 
             
         elif choise == '4':
             print(Fore.YELLOW + 'Смотрим как сопопставлены решения ЭС и файлы...' + Fore.RESET)
-            open_file_safe(os.path.join(os.getcwd(), 'Номенклатура.xlsx'))             
-            # os.startfile('Номенклатура.xlsx')
+
+            if os.path.exists('~$2_Решения ЭС с файлами.xlsx'):
+                os.startfile(os.path.join(os.getcwd(), '2_Решения ЭС с файлами.xlsx'))    
+                print(Fore.RED+'Файл "2_Решения ЭС с файлами.xlsx" должен быть закрыт\n'+Fore.RESET)
+                continue
+            
+            get_decisions_files_res = get_decisions_files()
+
+            if get_decisions_files_res[0]:
+                print(Fore.GREEN + f'Открываем "{get_decisions_files_res[1]}"' + Fore.RESET)
+            else:
+                print(Fore.RED + get_decisions_files_res[1] + Fore.RESET)
+            continue
 
             
         elif choise == '5':
@@ -168,6 +148,12 @@ while True:
         elif choise == '7':
             print(Fore.YELLOW + 'Загружаем в БД сопоставление решений ЭС и файлов...' + Fore.RESET)
             add_orders_decisions_res = add_orders_decisions()
+            
+            if add_orders_decisions_res[0]:
+                print(Fore.GREEN + add_orders_decisions_res[1] + Fore.RESET)
+            else:
+                print(Fore.RED + add_orders_decisions_res[1] + Fore.RESET)
+            continue
 
         elif choise == '8':
             print(Fore.YELLOW + 'Загружаем в БД сопоставление решений ЭС и файлов...' + Fore.RESET)
@@ -180,23 +166,14 @@ while True:
             continue
         
         elif choise == '9':
-            print(Fore.YELLOW + 'Загружаем в БД сопоставление решений ЭС и ставок...' + Fore.RESET)
+            print(Fore.YELLOW + 'Загружаем в БД сопоставление решений ЭС и ставок сдачи...' + Fore.RESET)
+            add_decisions_rates_res = add_decisions_rates()
 
-            all_goods_df = get_all_goods()
-
-            if all_goods_df[0]:
-                df_to_sqlite(all_goods_df[1], 'goods')
+            if add_decisions_rates_res[0]:
+                print(Fore.GREEN + add_decisions_rates_res[1] + Fore.RESET)
             else:
-                print(Fore.RED+f'\n{all_goods_df[1]}\n'+Fore.RESET)     
-        elif choise == '7':
-            print(Fore.YELLOW + 'Загружаем в БД сопоставление решений ЭС и файлов...' + Fore.RESET)
-
-            all_goods_df = get_all_goods()
-
-            if all_goods_df[0]:
-                df_to_sqlite(all_goods_df[1], 'goods')
-            else:
-                print(Fore.RED+f'\n{all_goods_df[1]}\n'+Fore.RESET)                                            
+                print(Fore.RED + add_decisions_rates_res[1] + Fore.RESET)
+            continue                                         
         
 
     #except Exception as e:

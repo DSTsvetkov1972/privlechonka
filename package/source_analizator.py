@@ -8,7 +8,7 @@ sys.path.append(os.getcwd())
 from openpyxl import load_workbook
 from openpyxl.styles import Font, PatternFill
 
-from package.sqlite import get_orders_without_decisions, get_decisions_without_file
+from package.sqlite import get_orders_without_decisions, get_decisions_without_file, get_decisions_depos_without_rate, get_returned_containers
 from package.fns import excel_formater
 
 FONT_COLOR_GREEN = Font(color='2E8B57')
@@ -50,17 +50,36 @@ def source_file_analizator(source_file_name):
         with sqlite3.connect(os.path.join(os.getcwd(), 'app.db')) as conn:
             df.to_sql('returned_containers', con=conn, if_exists='replace', index=False)
 
+        ################################################################################################
         orders_without_decisions = get_orders_without_decisions()
-        orders_without_decisions.to_excel('Заказы с решениями ЭС.xlsx', index=None)
+        orders_without_decisions.to_excel('1_Заказы с решениями ЭС.xlsx', index=None)
 
-        wb = load_workbook('Заказы с решениями ЭС.xlsx')
-        excel_formater('Заказы с решениями ЭС.xlsx', [16, 20, 60])
+        wb = load_workbook('1_Заказы с решениями ЭС.xlsx')
+        excel_formater('1_Заказы с решениями ЭС.xlsx', [16, 20, 60])
 
+        #################################################################################################
         decisions_without_file = get_decisions_without_file()
-        decisions_without_file.to_excel('Решения ЭС с файлами.xlsx', index=None)
+        decisions_without_file.to_excel('2_Решения ЭС с файлами.xlsx', index=None)
 
-        wb = load_workbook('Решения ЭС с файлами.xlsx')
-        excel_formater('Решения ЭС с файлами.xlsx', [60, 60])
+        wb = load_workbook('2_Решения ЭС с файлами.xlsx')
+        excel_formater('2_Решения ЭС с файлами.xlsx', [60, 60])
+
+        ################################################################################################
+        decisions_depos_without_rate = get_decisions_depos_without_rate()
+        decisions_depos_without_rate.to_excel('3_Решения ЭС с депо и ставками.xlsx', index=None)
+        
+        wb = load_workbook('3_Решения ЭС с депо и ставками.xlsx')
+        excel_formater('3_Решения ЭС с депо и ставками.xlsx', [20, 20, 48, 20])
+
+
+        ################################################################################################
+        returned_containers = get_returned_containers()
+        returned_containers.to_excel('4_Возвращённые контейнеры.xlsx', index=None)
+        
+        wb = load_workbook('4_Возвращённые контейнеры.xlsx')
+        excel_formater('4_Возвращённые контейнеры.xlsx', [18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18])        
+
+        
 
         return(True, )
 
