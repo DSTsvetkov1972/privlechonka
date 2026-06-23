@@ -1,5 +1,8 @@
 import pandas as pd
 import openpyxl
+from openpyxl import load_workbook
+from openpyxl.utils import get_column_letter
+from openpyxl.styles import Font, Alignment
 
 import os
 import sys
@@ -9,7 +12,24 @@ from docxtpl import DocxTemplate
 sys.path.append(os.getcwd())
 
 from colorama import Fore
-from processors.config import template_column_names,source_file_path, prepared_file_path, summary_sent_path, sent_dir, decisions_dir, files_dir, tmp_files_dir, decisions_dir
+#from processors.config import template_column_names,source_file_path, prepared_file_path, summary_sent_path, sent_dir, decisions_dir, files_dir, tmp_files_dir, decisions_dir
+
+
+def excel_formater(excel_file_path, column_widths):
+    wb = load_workbook(excel_file_path)
+    ws = wb.active
+
+    ws.freeze_panes = 'A2'
+
+    for n, column_width in enumerate(column_widths, 1):
+        ws.column_dimensions[get_column_letter(n)].width = column_width
+        ws.cell(row=1, column=n).font = Font(bold=True)
+        ws.cell(row=1, column=n).alignment = Alignment(horizontal='center', vertical='center')
+
+    ws.auto_filter.ref = f"A1:{get_column_letter(ws.max_column)}1"    
+
+    wb.save(excel_file_path)
+
 
 
 def depo_cost_parser(s):
