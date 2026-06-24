@@ -1,12 +1,18 @@
 import sqlite3
-import os
-import sys 
+import os, sys, shutil
 sys.path.append(os.getcwd())
 
 from package.fns import excel_formater
 
+from openpyxl import load_workbook
+from openpyxl.styles import PatternFill
+
 import pandas as pd
 import pyperclip
+
+light_green_fill = PatternFill(start_color='F0FFF0',
+                              end_color='F0FFF0',
+                              fill_type='solid')
 
 
 def db_creator():
@@ -41,6 +47,28 @@ def db_creator():
         cur = conn.cursor()
         cur.execute(sql)
 
+        # создаём таблицу архива
+        sql = """CREATE TABLE IF NOT EXISTS archive (
+    `Номер контейнера`                     TEXT,
+    `Номер доплатного заказа`              TEXT,
+    `Заявка`                               TEXT,
+    `Собственник привлеченного контейнера` TEXT,
+    `Дата сдачи в депо КНР`                TEXT,
+    `Депо сдачи в КНР`                     TEXT,
+    `Филиал привлечения`                   TEXT,
+    `Договор номер`                        TEXT,
+    `Тип размера`                          TEXT,
+    decision                               TEXT,
+    file_name                              TEXT,
+    rate                                   TEXT,
+    internal_memo                          TEXT,
+    UNIQUE (`Номер контейнера`, `Номер доплатного заказа`)
+);"""    
+        cur = conn.cursor()
+        cur.execute(sql)
+
+
+
 
 def df_to_sqlite(df, table_name):
     with sqlite3.connect(os.path.join(os.getcwd(), 'app.db')) as conn:
@@ -50,17 +78,17 @@ def df_to_sqlite(df, table_name):
 def get_orders_without_decisions():
 
     sql = """SELECT DISTINCT
-    rc.order_id,
-	rc.owner,
+    rc.`Номер доплатного заказа`,
+	rc.`Собственник привлеченного контейнера`,
 	od.decision
 FROM
 	returned_containers AS rc
-	LEFT JOIN orders_decisions AS od ON rc.order_id=od.order_id
+	LEFT JOIN orders_decisions AS od ON rc.`Номер доплатного заказа`=od.order_id
 WHERE
-    (rc.return_date IS NULL OR rc.return_date='') AND
+    (rc.`Дата сдачи в депо КНР` IS NULL OR rc.`Дата сдачи в депо КНР`='') AND
 	(od.decision IS NULL OR od.decision = '')
 ORDER BY
-	rc.order_id, rc.owner
+	rc.`Номер доплатного заказа`, rc.`Собственник привлеченного контейнера`
     """
 
     with sqlite3.connect(os.path.join(os.getcwd(), 'app.db')) as conn:
@@ -103,7 +131,7 @@ def get_orders_decisions():
             df = pd.read_sql(sql, con=conn)
 
         df.to_excel('1_Заказы с решениями ЭС.xlsx', index=None)
-        excel_formater('1_Заказы с решениями ЭС.xlsx', [16, 20, 60])
+        excel_formater('1_Заказы с решениями ЭС.xlsx', light_green_fill, [16, 20, 60])
         os.startfile(os.path.join(os.getcwd(), '1_Заказы с решениями ЭС.xlsx'))     
 
         return (True, 'Ok')
@@ -126,7 +154,10 @@ def get_decisions_files():
             df = pd.read_sql(sql, con=conn)
 
         df.to_excel('2_Решения ЭС с файлами.xlsx', index=None)
-        excel_formater('2_Решения ЭС с файлами.xlsx', [60, 60])
+        excel_formater(
+            '2_Решения ЭС с файлами.xlsx',
+            light_green_fill,
+            [60, 60])
         os.startfile(os.path.join(os.getcwd(), '2_Решения ЭС с файлами.xlsx'))     
 
         return (True, 'Ok')
@@ -140,6 +171,12 @@ def add_orders_decisions():
     try:
 
         df = pd.read_excel('1_Заказы с решениями ЭС.xlsx')
+        df = df.rename(
+            columns={
+                'Номер доплатного заказа': 'order_id',
+                'Собственник привлеченного контейнера': 'owner'}
+                )
+        
         df = df[['order_id', 'owner', 'decision']]
         df = df.fillna('')
         df = df[df['decision']!='']
@@ -189,6 +226,12 @@ def add_decisions_rates():
     try:
 
         df = pd.read_excel('3_Решения ЭС с депо и ставками.xlsx')
+        df =df.rename(
+            columns={
+                'Собственник привлеченного контейнера': 'owner',
+                'Депо сдачи в КНР': 'depo'}
+                )
+
         df = df[['owner', 'depo', 'decision', 'rate']]
         df = df.fillna('')
         df = df[df['rate']!='']
@@ -211,26 +254,27 @@ def add_decisions_rates():
         return (False, repr(e)) 
 
 
-def get_decisions_depos_without_rate():
+def get_decisions_depos_without_rates():
+
     sql = """SELECT DISTINCT
-	-- rc.order_id,
-	rc.owner,
-	rc.depo,
-	od.decision,
+    -- rc.`Номер доплатного заказа`,
+    rc.`Собственник привлеченного контейнера`,
+    rc.`Депо сдачи в КНР`,
+    od.decision,
     ddr.rate
 FROM
     returned_containers AS rc
-    LEFT JOIN orders_decisions AS od ON rc.order_id=od.order_id AND rc.owner=od.owner
-    LEFT JOIN decisions_depos_rates AS ddr ON od.decision=ddr.decision AND rc.depo=ddr.depo AND rc.owner=ddr.owner
+    LEFT JOIN orders_decisions AS od ON rc.`Номер доплатного заказа`=od.order_id AND rc.`Собственник привлеченного контейнера`=od.owner
+    LEFT JOIN decisions_depos_rates AS ddr ON od.decision=ddr.decision AND rc.`Депо сдачи в КНР`=ddr.depo AND rc.`Собственник привлеченного контейнера`=ddr.owner
 WHERE
-	rc.return_date IS NOT NULL AND
+    rc.`Дата сдачи в депо КНР` IS NOT NULL AND
     od.decision IS NOT NULL AND
     ddr.rate IS NULL OR ddr.rate=''
 ORDER BY	
-	-- rc.order_id,
-	rc.owner,
-	od.decision,
-	rc.depo"""
+    -- rc.`Номер доплатного заказа`,
+    rc.`Собственник привлеченного контейнера`,
+    od.decision,
+    rc.`Депо сдачи в КНР`"""
 
     with sqlite3.connect(os.path.join(os.getcwd(), 'app.db')) as conn:
         df = pd.read_sql(sql, con=conn)
@@ -238,24 +282,96 @@ ORDER BY
     return df
 
 
-def get_returned_containers():
-    sql = """SELECT
-	rc.*,
-	od.decision,
-	dfn.file_name,
-	ddr.rate
+def get_decisions_depos_with_rates():
+    try:
+        sql = """SELECT
+        *
+    FROM
+        decisions_depos_rates
+    ORDER BY	
+        decision, depo"""
+
+        with sqlite3.connect(os.path.join(os.getcwd(), 'app.db')) as conn:
+            df = pd.read_sql(sql, con=conn)
+
+        df.to_excel('3_Решения ЭС с депо и ставками.xlsx', index=None)
+        wb = load_workbook('3_Решения ЭС с депо и ставками.xlsx')
+        excel_formater(
+            '3_Решения ЭС с депо и ставками.xlsx',
+            light_green_fill,
+            [20, 20, 48, 20])            
+
+        return (True, 'Ok')
+    except Exception as e:
+        return (False, repr(e))
+
+
+def get_returned_containers(with_rate=False):
+    
+    if with_rate:
+
+        sql = """SELECT
+    rc.*,
+    od.decision,
+    dfn.file_name,
+    ddr.rate,
+    a.internal_memo
 FROM
     returned_containers AS rc
-    LEFT JOIN orders_decisions AS od ON rc.order_id=od.order_id AND rc.owner=od.owner
+    LEFT JOIN orders_decisions AS od ON rc.`Номер доплатного заказа`=od.order_id AND rc.`Собственник привлеченного контейнера`=od.owner
     LEFT JOIN decisions_file_names AS dfn ON od.decision = dfn.decision
-    LEFT JOIN decisions_depos_rates AS ddr ON od.decision=ddr.decision AND rc.depo=ddr.depo AND rc.owner=ddr.owner
+    LEFT JOIN decisions_depos_rates AS ddr ON od.decision=ddr.decision AND rc.`Депо сдачи в КНР`=ddr.depo AND rc.`Собственник привлеченного контейнера`=ddr.owner
+    LEFT JOIN archive AS a ON rc.`Номер контейнера`=a."Номер контейнера" AND rc.`Номер доплатного заказа`=a.`Номер доплатного заказа`
 WHERE
-	rc.return_date IS NOT NULL AND rc.return_date<>''"""
+    rc.`Дата сдачи в депо КНР` IS NOT NULL AND rc.`Дата сдачи в депо КНР`<>'' AND
+    ddr.rate IS NOT NULL AND
+    (a.internal_memo IS NULL OR a.internal_memo='')"""
+    
+    else:        
+    
+        sql = """SELECT
+        rc.*,
+    od.decision,
+    dfn.file_name,
+    ddr.rate,
+    a.internal_memo        
+FROM
+    returned_containers AS rc
+    LEFT JOIN orders_decisions AS od ON rc.`Номер доплатного заказа`=od.order_id AND rc.`Собственник привлеченного контейнера`=od.owner
+    LEFT JOIN decisions_file_names AS dfn ON od.decision = dfn.decision
+    LEFT JOIN decisions_depos_rates AS ddr ON od.decision=ddr.decision AND rc.`Депо сдачи в КНР`=ddr.depo AND rc.`Собственник привлеченного контейнера`=ddr.owner
+    LEFT JOIN archive AS a ON rc.`Номер контейнера`=a.`Номер контейнера` AND rc.`Номер доплатного заказа`=a.`Номер доплатного заказа`        
+--WHERE
+--    rc.`Дата сдачи в депо КНР` IS NOT NULL AND rc.`Дата сдачи в депо КНР`<>''"""
 
     with sqlite3.connect(os.path.join(os.getcwd(), 'app.db')) as conn:
         df = pd.read_sql(sql, con=conn)
 
     return df
+
+
+
+def add_internal_memo_to_archiv():
+
+    try:
+        internal_memo_file = list(os.walk('Подготовленные_СЗ'))[0][2][0]
+        internal_memo_file_path = os.path.join('Подготовленные_СЗ', internal_memo_file)
+        df = pd.read_excel(internal_memo_file_path)
+        print(df)
+        
+        with sqlite3.connect(os.path.join(os.getcwd(), 'app.db')) as conn:
+            print(df)
+            df.to_sql('archive', con=conn, if_exists='append', index=False)
+
+        shutil.copy(
+            internal_memo_file_path,
+            os.path.join('Архив', internal_memo_file)
+            )
+
+        return (True, internal_memo_file)  
+           
+    except Exception as e:
+        return (False, repr(e))
 
 
 def show_decision():
@@ -285,4 +401,4 @@ WHERE decision = '{decision.strip()}'"""
         return (False, repr(e)) 
     
 if __name__ =='__main__':
-    print(show_decision())
+    print(add_internal_memo_to_archiv())

@@ -14,9 +14,9 @@ if not os.path.exists('Исходник'):
     print(Fore.GREEN+'Создана папка "Исходник"'+Fore.RESET)
 
     
-if not os.path.exists('Подготовленные СЗ'):
-    os.mkdir('Подготовленные СЗ')
-    print(Fore.GREEN+'Создана папка "Подготовленные СЗ"'+Fore.RESET)
+if not os.path.exists('Подготовленные_СЗ'):
+    os.mkdir('Подготовленные_СЗ')
+    print(Fore.GREEN+'Создана папка "Подготовленные_СЗ"'+Fore.RESET)
     
 
 if not os.path.exists('Архив'):
@@ -31,4 +31,5 @@ if not os.path.exists('Решения_ЭС'):
 
 if not os.path.exists(os.path.join(os.getcwd(), 'app.db')):
     print(Fore.GREEN + 'Создана база данных приложения...' + Fore.RESET)
+    
 db_creator()
