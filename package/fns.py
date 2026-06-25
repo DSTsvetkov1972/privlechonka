@@ -19,6 +19,7 @@ def excel_formater(excel_file_path, header_color, column_widths):
     wb = load_workbook(excel_file_path)
     ws = wb.active
 
+    ws.row_dimensions[1].height = 30
     ws.freeze_panes = 'A2'
     ws.auto_filter.ref = f"A1:{get_column_letter(ws.max_column)}1"      
 
@@ -27,7 +28,7 @@ def excel_formater(excel_file_path, header_color, column_widths):
 
         header_cell = ws.cell(row=1, column=n)
         header_cell.font = Font(bold=True)
-        header_cell.alignment = Alignment(horizontal='center', vertical='center')
+        header_cell.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
 
         if header_color:
             header_cell.fill = header_color

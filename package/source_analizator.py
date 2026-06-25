@@ -67,7 +67,7 @@ def source_file_analizator(source_file_name):
         excel_formater(
             '2_Решения ЭС с файлами.xlsx',
             light_pink_fill,
-            [60, 60])
+            [60, 18, 60])
 
         ################################################################################################
         decisions_depos_without_rate = get_decisions_depos_without_rates()
@@ -86,7 +86,7 @@ def source_file_analizator(source_file_name):
         excel_formater(
             '4_Возвращённые контейнеры.xlsx',
             light_pink_fill,
-            [18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 22])        
+            [18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18])        
 
         
 

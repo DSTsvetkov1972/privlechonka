@@ -73,6 +73,7 @@ while True:
 
             if internal_memo_res[0]:
                 print(Fore.GREEN + f'Создана служебная записка на актирование "{internal_memo_res[1]}"' + Fore.RESET)
+                os.startfile(os.path.join('Подготовленные_СЗ', internal_memo_res[1]))
             else:
                 print(Fore.RED + internal_memo_res[1] + Fore.RESET)
             continue            
@@ -171,6 +172,8 @@ while True:
                 print(Fore.GREEN + add_decisions_file_names_res[1] + Fore.RESET)
             else:
                 print(Fore.RED + add_decisions_file_names_res[1] + Fore.RESET)
+                os.startfile('2_Решения ЭС с файлами.xlsx')
+                print(Fore.YELLOW + 'Открыли на рабочем столе "2_Решения ЭС с файлами.xlsx"'+ Fore.RESET)    
             continue
         
         elif choise == '9':
@@ -181,6 +184,8 @@ while True:
                 print(Fore.GREEN + add_decisions_rates_res[1] + Fore.RESET)
             else:
                 print(Fore.RED + add_decisions_rates_res[1] + Fore.RESET)
+                os.startfile('3_Решения ЭС с депо и ставками.xlsx')
+                print(Fore.YELLOW + 'Открыли на рабочем столе "3_Решения ЭС с депо и ставками.xlsx"'+ Fore.RESET)                  
             continue                                         
         
 

@@ -1,5 +1,7 @@
 import sqlite3
 import os, sys, shutil
+import re
+
 sys.path.append(os.getcwd())
 
 from package.fns import excel_formater
@@ -14,6 +16,7 @@ light_green_fill = PatternFill(start_color='F0FFF0',
                               end_color='F0FFF0',
                               fill_type='solid')
 
+pattern = re.compile(r'^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$')
 
 def db_creator():
     with sqlite3.connect(os.path.join(os.getcwd(), 'app.db')) as conn:
@@ -31,6 +34,7 @@ def db_creator():
         # создаём таблицу где решению ЭС сопоставляется файл с решением ЭС
         sql = """CREATE TABLE IF NOT EXISTS decisions_file_names (
     decision  TEXT UNIQUE,
+    exchange_rate TEXT,
     file_name TEXT
 );"""
         cur = conn.cursor()
@@ -41,7 +45,7 @@ def db_creator():
     decision TEXT,
     owner    TEXT,
     depo     TEXT,
-    rate     REAL,
+    rate     TEXT,
     UNIQUE (decision, owner, depo) 
 );"""
         cur = conn.cursor()
@@ -58,7 +62,9 @@ def db_creator():
     `Филиал привлечения`                   TEXT,
     `Договор номер`                        TEXT,
     `Тип размера`                          TEXT,
+    `Дата передачи`                        TEXT,
     decision                               TEXT,
+    exchange_rate                          TEXT,
     file_name                              TEXT,
     rate                                   TEXT,
     internal_memo                          TEXT,
@@ -101,6 +107,7 @@ def get_decisions_without_file():
 
     sql = """SELECT DISTINCT 
 	od.decision,
+    dfn.exchange_rate,
 	dfn.file_name
 FROM
 	orders_decisions AS od
@@ -181,6 +188,7 @@ def add_orders_decisions():
         df = df.fillna('')
         df = df[df['decision']!='']
 
+
         with sqlite3.connect(os.path.join(os.getcwd(), 'app.db')) as conn:
             cur = conn.cursor()     
 
@@ -199,27 +207,38 @@ def add_orders_decisions():
 
 def add_decisions_file_names():
 
-    try:
+    #try:
+    if True:
 
         df = pd.read_excel('2_Решения ЭС с файлами.xlsx')
-        df = df[['decision', 'file_name']]
+        df = df[['decision', 'exchange_rate', 'file_name']]
         df = df.fillna('')
-        df = df[df['file_name']!='']
+        df = df[(df['exchange_rate']!='')|(df['file_name']!='')]
 
+        errors = []
         with sqlite3.connect(os.path.join(os.getcwd(), 'app.db')) as conn:
             cur = conn.cursor()     
 
             for t in df.itertuples():
                 decision = t.decision
-                file_name = t.file_name            
-                sql = f"INSERT OR REPLACE INTO decisions_file_names (decision, file_name) VALUES ('{decision}', '{file_name}')"
+                exchange_rate = str(t.exchange_rate).replace(',', '.')
+                file_name = t.file_name
 
-                cur.execute(sql)
+                if re.fullmatch(pattern, exchange_rate):      
+                    sql = (f"INSERT OR REPLACE INTO decisions_file_names (decision, exchange_rate, file_name) "
+                           f"VALUES ('{decision}', '{exchange_rate}', '{file_name}')")
+                    
+                    cur.execute(sql)
 
-        return (True, 'Ok')  
+                else:
+                    errors.append(f"Решение: {decision}, курс: {exchange_rate}, файл: {file_name}")
+        if errors:
+            return (False, f"Exchange_rate не число для:\n{'\n'.join(errors)}")
+        else:    
+            return (True, 'Ok')  
            
-    except Exception as e:
-        return (False, repr(e)) 
+    #except Exception as e:
+    #    return (False, repr(e)) 
     
 
 def add_decisions_rates():
@@ -236,19 +255,28 @@ def add_decisions_rates():
         df = df.fillna('')
         df = df[df['rate']!='']
 
+        errors = []
         with sqlite3.connect(os.path.join(os.getcwd(), 'app.db')) as conn:
             cur = conn.cursor()     
+
 
             for t in df.itertuples():
                 owner = t.owner
                 depo = t.depo
                 decision = t.decision
-                rate = t.rate          
-                sql = f"INSERT OR REPLACE INTO decisions_depos_rates (owner, depo, decision, rate) VALUES ('{owner}', '{depo}', '{decision}', '{rate}')"
+                rate = str(t.rate).replace(',', '.')
 
-                cur.execute(sql)
+                if re.fullmatch(pattern, rate):         
+                    sql = f"INSERT OR REPLACE INTO decisions_depos_rates (owner, depo, decision, rate) VALUES ('{owner}', '{depo}', '{decision}', '{rate}')"
+                    cur.execute(sql)
+                else:
+                    errors.append(f"Собственник: {owner}, депо: '{depo}', решение: {decision}, ставка: {rate}")
 
-        return (True, 'Ok')  
+        if errors:
+            return (False, f"rate не число для:\n{'\n'.join(errors)}")
+        else:    
+            return (True, 'Ok')  
+           
            
     except Exception as e:
         return (False, repr(e)) 
@@ -314,6 +342,7 @@ def get_returned_containers(with_rate=False):
     rc.*,
     od.decision,
     dfn.file_name,
+    dfn.exchange_rate,
     ddr.rate,
     a.internal_memo
 FROM
@@ -333,6 +362,7 @@ WHERE
         rc.*,
     od.decision,
     dfn.file_name,
+    dfn.exchange_rate,    
     ddr.rate,
     a.internal_memo        
 FROM
@@ -348,7 +378,6 @@ FROM
         df = pd.read_sql(sql, con=conn)
 
     return df
-
 
 
 def add_internal_memo_to_archiv():
@@ -398,6 +427,7 @@ WHERE decision = '{decision.strip()}'"""
            
     except Exception as e:
         return (False, repr(e)) 
-    
+
+
 if __name__ =='__main__':
-    print(add_internal_memo_to_archiv())
+    print(add_decisions_file_names())
