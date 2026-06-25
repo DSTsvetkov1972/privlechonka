@@ -357,13 +357,12 @@ def add_internal_memo_to_archiv():
         internal_memo_file = list(os.walk('Подготовленные_СЗ'))[0][2][0]
         internal_memo_file_path = os.path.join('Подготовленные_СЗ', internal_memo_file)
         df = pd.read_excel(internal_memo_file_path)
-        print(df)
         
         with sqlite3.connect(os.path.join(os.getcwd(), 'app.db')) as conn:
             print(df)
             df.to_sql('archive', con=conn, if_exists='append', index=False)
 
-        shutil.copy(
+        shutil.move(
             internal_memo_file_path,
             os.path.join('Архив', internal_memo_file)
             )
