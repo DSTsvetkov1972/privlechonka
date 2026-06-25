@@ -13,7 +13,7 @@ logo = Fore.BLACK + """
 
 
 
-version = " v.2026-06-24\n"
+version = " v.2026-06-25\n"
 
 advertisement = """
  Нужна быстрая автоматизация или аналитика
